@@ -1,7 +1,9 @@
 {
     "name": "IdleOn",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "IdleOn.Data"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

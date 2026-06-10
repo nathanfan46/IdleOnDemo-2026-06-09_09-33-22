@@ -1,0 +1,103 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class WaveManager : MonoBehaviour
+{
+    public static WaveManager Instance { get; private set; }
+
+    [SerializeField] WaveDefinition[] waves;
+    [SerializeField] GameObject monsterPrefab;
+    [SerializeField] GameObject lootPrefab;
+    [SerializeField] GameObject xpOrbPrefab;
+    [SerializeField] GameObject enemyProjectilePrefab;
+    [SerializeField] GameObject portalPrefab;
+
+    int currentWaveIndex = 0;
+    List<MonsterController> activeMonsters = new();
+    bool waveInProgress = false;
+
+    void Awake() { Instance = this; }
+
+    void Start() => StartCoroutine(StartWave(0));
+
+    IEnumerator StartWave(int index)
+    {
+        if (waves == null || waves.Length == 0) yield break;
+        if (index >= waves.Length) { SpawnPortal(); yield break; }
+        yield return new WaitForSeconds(2f);
+        waveInProgress = true;
+        WaveDefinition wave = waves[index];
+        if (wave.enemies == null) yield break;
+        foreach (WaveEntry entry in wave.enemies)
+        {
+            if (entry.monster == null) continue;
+            for (int i = 0; i < entry.count; i++)
+            {
+                SpawnMonster(entry.monster, wave.statMultiplier);
+                yield return new WaitForSeconds(wave.spawnInterval);
+            }
+        }
+    }
+
+    void SpawnMonster(MonsterDefinition def, float mult)
+    {
+        Vector2 spawnPos = GetRandomSpawnPoint();
+        GameObject obj = Instantiate(monsterPrefab, spawnPos, Quaternion.identity);
+        var mc = obj.GetComponent<MonsterController>();
+        mc.Init(def, mult);
+        activeMonsters.Add(mc);
+    }
+
+    Vector2 GetRandomSpawnPoint()
+    {
+        Camera cam = Camera.main;
+        Vector3 bounds = cam.ScreenToWorldPoint(new Vector3(Screen.width, Screen.height, -cam.transform.position.z));
+        int edge = Random.Range(0, 4);
+        return edge switch
+        {
+            0 => new Vector2(Random.Range(-bounds.x, bounds.x), bounds.y + 1f),
+            1 => new Vector2(-bounds.x - 1f, Random.Range(-bounds.y, bounds.y)),
+            2 => new Vector2(bounds.x + 1f, Random.Range(-bounds.y, bounds.y)),
+            _ => new Vector2(Random.Range(-bounds.x, bounds.x), -bounds.y - 1f),
+        };
+    }
+
+    public void OnMonsterDied(MonsterController mc)
+    {
+        activeMonsters.Remove(mc);
+        if (activeMonsters.Count == 0 && waveInProgress)
+        {
+            waveInProgress = false;
+            currentWaveIndex++;
+            StartCoroutine(StartWave(currentWaveIndex));
+        }
+    }
+
+    public void SpawnLoot(Vector3 pos, LootEntry entry)
+    {
+        if (lootPrefab == null) return;
+        GameObject obj = Instantiate(lootPrefab, pos, Quaternion.identity);
+        obj.GetComponent<LootController>().Init(entry);
+    }
+
+    public void SpawnXPOrb(Vector3 pos, int xp)
+    {
+        if (xpOrbPrefab == null) return;
+        GameObject obj = Instantiate(xpOrbPrefab, pos, Quaternion.identity);
+        obj.GetComponent<LootController>().InitXP(xp);
+    }
+
+    public void SpawnEnemyProjectile(Vector3 from, Vector3 to, float damage)
+    {
+        if (enemyProjectilePrefab == null) return;
+        GameObject obj = Instantiate(enemyProjectilePrefab, from, Quaternion.identity);
+        obj.GetComponent<ProjectileController>().InitEnemy(from, to, damage);
+    }
+
+    void SpawnPortal()
+    {
+        if (portalPrefab == null) return;
+        Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
+    }
+}
