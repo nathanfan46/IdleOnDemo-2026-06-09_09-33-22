@@ -41,7 +41,7 @@ public class PlayerStatsDataTests
     {
         var stats = new PlayerStatsData();
         stats.TakeDamage(20);
-        Assert.AreEqual(stats.MaxHP - 20, stats.CurrentHP);
+        Assert.AreEqual(stats.MaxHP - 15, stats.CurrentHP);
     }
 
     [Test]

@@ -2,7 +2,9 @@
     "name": "IdleOn",
     "rootNamespace": "",
     "references": [
-        "IdleOn.Data"
+        "IdleOn.Data",
+        "Unity.TextMeshPro",
+        "Unity.ugui"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

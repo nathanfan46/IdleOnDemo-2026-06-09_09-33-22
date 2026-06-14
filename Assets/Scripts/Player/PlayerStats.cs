@@ -16,11 +16,39 @@ public class PlayerStats : MonoBehaviour
     public int BaseATK => data.BaseATK;
     public int BaseDEF => data.BaseDEF;
     public float BaseSPD => data.BaseSPD;
+    public int TotalATK => data.BaseATK + equipmentAtkBonus;
+    public int TotalDEF => data.BaseDEF + equipmentDefBonus;
+
+    int equipmentAtkBonus;
+    int equipmentDefBonus;
+    bool isDead;
+
+    public bool IsDead => isDead;
 
     public event Action OnLevelUp;
     public event Action OnDeath;
 
-    void Awake() { Instance = this; }
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    void Start()
+    {
+        if (GameManager.Instance != null && GameManager.Instance.ConsumeLoadSaveFlag())
+            LoadFromSave();
+    }
 
     public void GainXP(int amount)
     {
@@ -29,14 +57,38 @@ public class PlayerStats : MonoBehaviour
         if (data.Level > before) OnLevelUp?.Invoke();
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int rawDamage)
     {
-        data.TakeDamage(damage);
-        if (data.CurrentHP <= 0) OnDeath?.Invoke();
+        if (isDead) return;
+        data.TakeDamage(rawDamage);
+        if (CurrentHP <= 0)
+        {
+            isDead = true;
+            OnDeath?.Invoke();
+        }
     }
 
     public void RestoreHP(int amount) => data.RestoreHP(amount);
     public void RestoreMP(int amount) => data.RestoreMP(amount);
     public void UseMP(int amount) => data.UseMP(amount);
     public int XPRequiredForNextLevel() => data.XPRequiredForNextLevel();
+
+    public void LoadFromSave()
+    {
+        data.ImportSave(
+            SaveManager.GetSavedLevel(),
+            SaveManager.GetSavedXP(),
+            SaveManager.GetSavedHP(),
+            SaveManager.GetSavedMP(),
+            SaveManager.GetSavedMaxHP(),
+            SaveManager.GetSavedMaxMP(),
+            SaveManager.GetSavedATK(),
+            SaveManager.GetSavedDEF());
+    }
+
+    public void ApplyEquipmentBonus(int atk, int def)
+    {
+        equipmentAtkBonus = atk;
+        equipmentDefBonus = def;
+    }
 }

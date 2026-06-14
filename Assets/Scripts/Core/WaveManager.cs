@@ -12,10 +12,16 @@ public class WaveManager : MonoBehaviour
     [SerializeField] GameObject xpOrbPrefab;
     [SerializeField] GameObject enemyProjectilePrefab;
     [SerializeField] GameObject portalPrefab;
+    [SerializeField] ConsumableDefinition defaultHpPotion;
 
     int currentWaveIndex = 0;
     List<MonsterController> activeMonsters = new();
     bool waveInProgress = false;
+    GameObject activePortal;
+
+    public bool PortalIsOpen => activePortal != null;
+    public Transform PortalTransform => activePortal != null ? activePortal.transform : null;
+    public ConsumableDefinition DefaultHpPotion => defaultHpPotion;
 
     void Awake() { Instance = this; }
 
@@ -24,7 +30,13 @@ public class WaveManager : MonoBehaviour
     IEnumerator StartWave(int index)
     {
         if (waves == null || waves.Length == 0) yield break;
-        if (index >= waves.Length) { SpawnPortal(); yield break; }
+        if (index >= waves.Length)
+        {
+            FindFirstObjectByType<HUDController>()?.SetWaveText(waves.Length, waves.Length);
+            SpawnPortal();
+            yield break;
+        }
+        FindFirstObjectByType<HUDController>()?.SetWaveText(index + 1, waves.Length);
         yield return new WaitForSeconds(2f);
         waveInProgress = true;
         WaveDefinition wave = waves[index];
@@ -98,6 +110,7 @@ public class WaveManager : MonoBehaviour
     void SpawnPortal()
     {
         if (portalPrefab == null) return;
-        Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
+        activePortal = Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
+        FindFirstObjectByType<HUDController>()?.SetAutoMode(true);
     }
 }

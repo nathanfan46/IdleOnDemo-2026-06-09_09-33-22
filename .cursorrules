@@ -1,0 +1,63 @@
+# IdleOn Demo — Cursor Context
+
+## What We're Building
+
+A portrait mobile idle RPG in Unity 6 (2D). The player controls an angel flying through cosmic universes, fighting waves of enemies with auto-combat. Faithful to IdleOn's idle design — the game progresses whether the player is active or AFK.
+
+**Concept:** drag your angel through space → fight waves of monsters → collect drifting loot → survive long enough to reach the next universe.
+
+## Game Design Essentials
+
+- **Control:** player drags finger/mouse to move angel anywhere on screen (no WASD, no fixed path)
+- **Combat:** angel auto-attacks the nearest enemy — always, no manual attack input
+- **AUTO mode:** toggle button in HUD. AUTO ON = angel auto-moves to enemies, auto-dodges projectiles, auto-collects loot, auto-uses HP/MP potions. AUTO OFF = player controls movement manually for better results.
+- **Waves:** enemies spawn from screen edges, drift toward angel. Wave clears when all enemies die. Brief pause, then next wave. After final wave → portal appears → next universe.
+- **Loot:** drops at enemy death position, drifts slowly outward. Player flies to collect. XP orbs auto-grant XP on touch.
+- **Equipment:** tap-and-hold anywhere on screen → game pauses → equipment panel opens (Weapon + Armor slots)
+- **Quick slots:** 3 consumable buttons in HUD (HP potion, MP potion, Boost potion). Shows count. Grey when empty.
+- **3 universes:** Nebula Fields (5 waves), Void Rift (7 waves), Dark Cosmos (8 waves + boss)
+
+## Full Design Spec
+
+`docs/superpowers/specs/2026-06-09-idleon-demo-design.md`
+
+## Implementation Plan (16 tasks, 5 phases)
+
+`docs/superpowers/plans/2026-06-09-idleon-demo-implementation.md`
+
+Follow this plan task by task. Each task has exact file paths, complete C# code, and Unity editor steps.
+
+## Architecture
+
+- **ScriptableObjects** define all data: `ItemDefinition`, `ConsumableDefinition`, `MonsterDefinition`, `WaveDefinition`
+- **Pure C# classes** for testable logic: `PlayerStatsData`, `InventoryData`
+- **MonoBehaviour components** for Unity lifecycle: `PlayerStats`, `AngelController`, `CombatController`, etc.
+- **Singleton managers:** `GameManager`, `InventoryManager`, `WaveManager`
+- **UI:** Canvas layer over game world, `HUDController`, `QuickSlotUI`, `InventoryUI`
+
+## File Structure
+
+```
+Assets/Scripts/
+├── Core/          GameManager, InventoryManager, WaveManager, InventoryData
+├── Player/        PlayerStatsData, PlayerStats, AngelController, CombatController, AutoController
+├── Combat/        MonsterController, ProjectileController, LootController
+└── UI/            HUDController, InventoryUI, QuickSlotUI, MapUI
+
+Assets/ScriptableObjects/
+    ItemDefinition, ConsumableDefinition, MonsterDefinition, WaveDefinition
+
+Assets/Tests/EditMode/
+    PlayerStatsDataTests, InventoryDataTests
+```
+
+## Working Rules
+
+- **Write code only.** Any step that says "in Unity editor" or "in Hierarchy" or "in Inspector" — describe what the user needs to do manually, don't try to automate it.
+- **No audio.** Assignment rules: no audio system, no AudioManager beyond a stub.
+- **No server.** Client-only. Save with PlayerPrefs.
+- **No gravity.** Physics 2D gravity = 0. All movement is code-driven.
+- **Portrait orientation only.** Reference resolution 390×844.
+- **Free assets only.** itch.io, Unity Asset Store, GameDevMarket — all free tier.
+- **Unity 6 LTS C#.** Use `FindObjectsByType<T>(FindObjectsSortMode.None)` not the deprecated `FindObjectsOfType<T>`.
+- **Deadline:** June 21, 2026 11:59PM EDT.

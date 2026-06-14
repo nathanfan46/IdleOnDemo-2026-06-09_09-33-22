@@ -15,10 +15,17 @@ MonoBehaviour:
   monsterName: 
   sprite: {fileID: 0}
   baseHp: 50
-  baseAtk: 5
+  baseAtk: 8
+  baseDef: 0
   moveSpeed: 1
   attackRange: 1.5
-  attackRate: 0.5
+  attackRate: 0.85
   shootsProjectiles: 0
-  xpReward: 0
-  lootTable: []
+  isBoss: 0
+  projectileBurstCount: 1
+  projectileSpreadDegrees: 15
+  xpReward: 10
+  lootTable:
+  - item: {fileID: 0}
+    consumable: {fileID: 11400000, guid: c1a2b3c4d5e6478990abcdef11111111, type: 2}
+    dropChance: 0.3

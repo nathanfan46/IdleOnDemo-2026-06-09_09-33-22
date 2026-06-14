@@ -1,7 +1,9 @@
+using UnityEngine;
+
 public class PlayerStatsData
 {
     public int Level { get; private set; } = 1;
-    public int CurrentXP { get; private set; } = 0;
+    public int CurrentXP { get; private set; }
     public int MaxHP { get; private set; } = 100;
     public int CurrentHP { get; private set; }
     public int MaxMP { get; private set; } = 50;
@@ -39,9 +41,10 @@ public class PlayerStatsData
         BaseDEF += 2;
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int rawDamage)
     {
-        CurrentHP = System.Math.Max(0, CurrentHP - damage);
+        int reduced = System.Math.Max(1, rawDamage - BaseDEF);
+        CurrentHP = System.Math.Max(0, CurrentHP - reduced);
     }
 
     public void RestoreHP(int amount)
@@ -58,4 +61,17 @@ public class PlayerStatsData
     {
         CurrentMP = System.Math.Max(0, CurrentMP - amount);
     }
+
+    public void ImportSave(int level, int xp, int hp, int mp, int maxHp, int maxMp, int atk, int def)
+    {
+        Level = level;
+        CurrentXP = xp;
+        CurrentHP = hp;
+        CurrentMP = mp;
+        MaxHP = maxHp;
+        MaxMP = maxMp;
+        BaseATK = atk;
+        BaseDEF = def;
+    }
 }
+
