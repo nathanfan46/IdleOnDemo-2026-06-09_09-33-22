@@ -17,26 +17,91 @@ public class WaveManager : MonoBehaviour
     int currentWaveIndex = 0;
     List<MonsterController> activeMonsters = new();
     bool waveInProgress = false;
+    bool isRunInitialized;
     GameObject activePortal;
 
     public bool PortalIsOpen => activePortal != null;
     public Transform PortalTransform => activePortal != null ? activePortal.transform : null;
     public ConsumableDefinition DefaultHpPotion => defaultHpPotion;
+    public int CurrentWaveIndex => currentWaveIndex;
+    public int TotalWaveCount => waves != null ? waves.Length : 0;
+    public bool IsRunInitialized => isRunInitialized;
 
     void Awake() { Instance = this; }
 
-    void Start() => StartCoroutine(StartWave(0));
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    void Start()
+    {
+        if (GameManager.Instance != null && GameManager.Instance.IsHudBootstrapping)
+        {
+            isRunInitialized = true;
+            return;
+        }
+
+        if (ShouldRestoreFromSave())
+            StartCoroutine(StartFromSave());
+        else
+            StartCoroutine(StartWave(0));
+    }
+
+    bool ShouldRestoreFromSave()
+    {
+        if (!SaveManager.HasSave()) return false;
+
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!GameManager.TryParseUniverse(sceneName, out int sceneUniverse))
+            return false;
+
+        return SaveManager.GetSavedUniverse() == sceneUniverse;
+    }
+
+    IEnumerator StartFromSave()
+    {
+        isRunInitialized = false;
+
+        if (waves == null || waves.Length == 0)
+        {
+            isRunInitialized = true;
+            yield break;
+        }
+
+        int savedWave = SaveManager.GetSavedWave();
+        if (savedWave >= waves.Length)
+        {
+            currentWaveIndex = waves.Length;
+            SetWaveHud(waves.Length, waves.Length);
+            SpawnPortal();
+            isRunInitialized = true;
+            yield break;
+        }
+
+        currentWaveIndex = Mathf.Clamp(savedWave, 0, waves.Length - 1);
+        yield return StartWave(currentWaveIndex);
+    }
 
     IEnumerator StartWave(int index)
     {
-        if (waves == null || waves.Length == 0) yield break;
-        if (index >= waves.Length)
+        if (waves == null || waves.Length == 0)
         {
-            HUDController.Instance?.SetWaveText(waves.Length, waves.Length);
-            SpawnPortal();
+            isRunInitialized = true;
             yield break;
         }
-        HUDController.Instance?.SetWaveText(index + 1, waves.Length);
+
+        if (index >= waves.Length)
+        {
+            SetWaveHud(waves.Length, waves.Length);
+            SpawnPortal();
+            isRunInitialized = true;
+            yield break;
+        }
+
+        SetWaveHud(index + 1, waves.Length);
+        isRunInitialized = true;
         yield return new WaitForSeconds(2f);
         waveInProgress = true;
         WaveDefinition wave = waves[index];
@@ -133,5 +198,29 @@ public class WaveManager : MonoBehaviour
     {
         if (portalPrefab == null) return;
         activePortal = Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
+        AutoController.Instance?.SetAutoMode(false);
+        HUDController.Instance?.SetAutoMode(false);
+    }
+
+    void SetWaveHud(int current, int total)
+    {
+        if (HUDController.Instance != null)
+            HUDController.Instance.SetWaveText(current, total);
+        else
+            StartCoroutine(WaitForHudWaveText(current, total));
+    }
+
+    IEnumerator WaitForHudWaveText(int current, int total)
+    {
+        for (int i = 0; i < 60; i++)
+        {
+            if (HUDController.Instance != null)
+            {
+                HUDController.Instance.SetWaveText(current, total);
+                yield break;
+            }
+
+            yield return null;
+        }
     }
 }

@@ -1435,6 +1435,7 @@ MonoBehaviour:
   textBarSprite: {fileID: 2331936078037100749, guid: 9e6d661cd64ed47fdb73ea9e2d0908f5, type: 3}
   titleBarSprite: {fileID: 1185117727810663582, guid: 9e6d661cd64ed47fdb73ea9e2d0908f5, type: 3}
   panelSprite: {fileID: 7407505412472139018, guid: 9e6d661cd64ed47fdb73ea9e2d0908f5, type: 3}
+  afkCollectionPanelSprite: {fileID: 1185117727810663582, guid: 9e6d661cd64ed47fdb73ea9e2d0908f5, type: 3}
   slotButtonBase: {fileID: -1160798593736239838, guid: 3e18ce0a9a46c4f97b4ec11543428807, type: 3}
   hpPotionIcon: {fileID: -5461415109953742664, guid: 946c657bdd09c4d99912193b2d88bf8c, type: 3}
   mpPotionIcon: {fileID: -5805942895302762291, guid: 946c657bdd09c4d99912193b2d88bf8c, type: 3}

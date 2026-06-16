@@ -6,8 +6,11 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
+    const float AFKMinSecondsToShow = (float)SaveManager.AfkReturnMinSeconds;
+
     public bool IsGamePaused { get; private set; }
     public int CurrentUniverse { get; private set; } = 1;
+    public bool IsHudBootstrapping { get; private set; }
 
     bool loadSaveOnNextScene;
 
@@ -16,6 +19,31 @@ public class GameManager : MonoBehaviour
         if (Instance != null) { Destroy(gameObject); return; }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        Application.quitting += OnApplicationQuitting;
+    }
+
+    void OnDestroy()
+    {
+        Application.quitting -= OnApplicationQuitting;
+    }
+
+    void OnApplicationQuitting()
+    {
+        SaveManager.SaveExitTime();
+        SaveCurrentProgressIfInUniverse();
+    }
+
+    void SaveCurrentProgressIfInUniverse()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (!sceneName.StartsWith("Universe")) return;
+        if (PlayerStats.Instance == null || InventoryManager.Instance == null) return;
+        if (GameResultUI.Instance != null && GameResultUI.Instance.IsGameEnded) return;
+
+        int wave = WaveManager.Instance != null
+            ? WaveManager.Instance.CurrentWaveIndex
+            : SaveManager.GetSavedWave();
+        SaveManager.Save(PlayerStats.Instance, InventoryManager.Instance, CurrentUniverse, wave);
     }
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
@@ -30,9 +58,58 @@ public class GameManager : MonoBehaviour
 
         EnsureGameCamera();
         PlayerStats.ReconcileInstance();
+        StartCoroutine(ProcessAFKRewards());
 
         if (HUDController.Instance != null && AutoController.Instance != null)
             HUDController.Instance.SetAutoMode(AutoController.Instance.IsAutoOn);
+    }
+
+    IEnumerator ProcessAFKRewards()
+    {
+        if (!SaveManager.HasExitTime())
+            yield break;
+
+        for (int i = 0; i < 30 && PlayerStats.Instance == null; i++)
+            yield return null;
+
+        for (int i = 0; i < 60 && WaveManager.Instance == null; i++)
+            yield return null;
+
+        var waveManager = WaveManager.Instance;
+        if (waveManager != null)
+        {
+            while (!waveManager.IsRunInitialized)
+                yield return null;
+        }
+
+        float seconds = (float)SaveManager.GetAFKSeconds();
+        if (seconds <= AFKMinSecondsToShow)
+        {
+            SaveManager.ClearExitTime();
+            yield break;
+        }
+
+        var stats = PlayerStats.Instance;
+        if (stats == null)
+            yield break;
+
+        AFKResult result = AFKManager.Calculate(stats, seconds);
+        if (result.XP > 0)
+            stats.GainXP(result.XP);
+
+        ConsumableDefinition hpPotion = null;
+        for (int i = 0; i < 30 && hpPotion == null; i++)
+        {
+            hpPotion = WaveManager.Instance?.DefaultHpPotion;
+            if (hpPotion == null)
+                yield return null;
+        }
+
+        if (hpPotion != null && result.Potions > 0 && InventoryManager.Instance != null)
+            InventoryManager.Instance.AddConsumable(hpPotion, result.Potions);
+
+        SaveManager.ClearExitTime();
+        AFKPopupUI.Show(result);
     }
 
     static void EnsureGameCamera()
@@ -88,8 +165,54 @@ public class GameManager : MonoBehaviour
     {
         if (loadSave)
             loadSaveOnNextScene = true;
-        CleanupPersistentObjects(immediate: true);
+
+        PersistentPlayer.DestroyIfExists(immediate: true);
+        InventoryManager.DestroyIfExists(immediate: true);
+        if (!loadSave)
+            PersistentHUD.DestroyIfExists(immediate: true);
+
         DestroyMainMenuUi();
+
+        if (loadSave && NeedsHudBootstrap(index))
+            StartCoroutine(BootstrapHudThenLoadUniverse(index));
+        else
+            LoadUniverse(index);
+    }
+
+    public void LoadAfkReturn()
+    {
+        SaveManager.SetAfkRunEndpoint();
+        LoadUniverseFromMenu(SaveManager.AfkDemoUniverse, loadSave: true);
+    }
+
+    static bool NeedsHudBootstrap(int universeIndex)
+    {
+        if (universeIndex <= 1) return false;
+
+        foreach (var hud in Object.FindObjectsByType<PersistentHUD>(FindObjectsInactive.Include))
+        {
+            if (hud.gameObject.scene.name == "DontDestroyOnLoad")
+                return false;
+        }
+
+        return true;
+    }
+
+    IEnumerator BootstrapHudThenLoadUniverse(int index)
+    {
+        IsHudBootstrapping = true;
+
+        var load = SceneManager.LoadSceneAsync("Universe1", LoadSceneMode.Additive);
+        while (!load.isDone)
+            yield return null;
+
+        yield return null;
+
+        var universeOne = SceneManager.GetSceneByName("Universe1");
+        if (universeOne.IsValid())
+            yield return SceneManager.UnloadSceneAsync(universeOne);
+
+        IsHudBootstrapping = false;
         LoadUniverse(index);
     }
 

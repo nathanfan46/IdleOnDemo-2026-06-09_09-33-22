@@ -93,7 +93,7 @@ public class PlayerStats : MonoBehaviour
 
     static PlayerStats FindPersistentStats()
     {
-        foreach (var stats in FindObjectsByType<PlayerStats>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var stats in FindObjectsByType<PlayerStats>(FindObjectsInactive.Include))
         {
             if (stats.GetComponent<PersistentPlayer>() != null)
                 return stats;

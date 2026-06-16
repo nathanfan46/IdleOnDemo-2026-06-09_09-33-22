@@ -20,6 +20,9 @@ public class PersistentHUD : MonoBehaviour
 
         hudRoot = gameObject;
         DontDestroyOnLoad(gameObject);
+
+        if (GetComponent<AFKPopupUI>() == null)
+            gameObject.AddComponent<AFKPopupUI>();
     }
 
     void OnDestroy()

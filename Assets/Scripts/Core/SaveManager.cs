@@ -1,7 +1,11 @@
+using System;
 using UnityEngine;
 
 public static class SaveManager
 {
+    const string ExitTimeKey = "exitTime";
+    const double MaxAFKSeconds = 8 * 60 * 60;
+
     public static void Save(PlayerStats stats, InventoryManager inv, int universe, int wave)
     {
         PlayerPrefs.SetInt("level", stats.Level);
@@ -17,6 +21,39 @@ public static class SaveManager
         PlayerPrefs.Save();
     }
 
+    public static void SaveExitTime()
+    {
+        PlayerPrefs.SetString(ExitTimeKey, DateTime.UtcNow.ToString("o"));
+        PlayerPrefs.Save();
+    }
+
+    public static bool HasExitTime() => PlayerPrefs.HasKey(ExitTimeKey);
+
+    public static double GetAFKSeconds()
+    {
+        if (!HasExitTime())
+            return 0d;
+
+        string raw = PlayerPrefs.GetString(ExitTimeKey, string.Empty);
+        if (!DateTime.TryParse(raw, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime exitTime))
+        {
+            ClearExitTime();
+            return 0d;
+        }
+
+        double seconds = (DateTime.UtcNow - exitTime.ToUniversalTime()).TotalSeconds;
+        if (seconds < 0d)
+            return 0d;
+
+        return Math.Min(seconds, MaxAFKSeconds);
+    }
+
+    public static void ClearExitTime()
+    {
+        PlayerPrefs.DeleteKey(ExitTimeKey);
+        PlayerPrefs.Save();
+    }
+
     public static void ClearSave()
     {
         PlayerPrefs.DeleteAll();
@@ -26,6 +63,25 @@ public static class SaveManager
     public static bool HasSave() => PlayerPrefs.HasKey("level");
 
     public static int GetSavedUniverse() => PlayerPrefs.GetInt("universe", 1);
+    public static int GetSavedWave() => PlayerPrefs.GetInt("wave", 0);
+
+    public static bool HasAllWavesCleared(int totalWaves) =>
+        HasSave() && totalWaves > 0 && GetSavedWave() >= totalWaves;
+    public const int AfkDemoUniverse = 3;
+    public const int Universe3WaveCount = 8;
+    public const double AfkReturnMinSeconds = 5d;
+
+    public static bool HasPendingAfkReturn() =>
+        HasSave() && HasExitTime() && GetAFKSeconds() > AfkReturnMinSeconds;
+
+    /// <summary>IdleOn-style AFK resolve: demo always lands at U3 final wave (all cleared).</summary>
+    public static void SetAfkRunEndpoint()
+    {
+        PlayerPrefs.SetInt("universe", AfkDemoUniverse);
+        PlayerPrefs.SetInt("wave", Universe3WaveCount);
+        PlayerPrefs.Save();
+    }
+
     public static int GetSavedLevel() => PlayerPrefs.GetInt("level", 1);
     public static int GetSavedXP() => PlayerPrefs.GetInt("currentXP", 0);
     public static int GetSavedHP() => PlayerPrefs.GetInt("currentHP", 100);

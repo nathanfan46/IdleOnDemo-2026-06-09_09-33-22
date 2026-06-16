@@ -25,6 +25,7 @@ public class UIThemeApplier : MonoBehaviour
     [SerializeField] Sprite textBarSprite;     // ui_elements_96
     [SerializeField] Sprite titleBarSprite;    // ui_elements_70
     [SerializeField] Sprite panelSprite;
+    [SerializeField] Sprite afkCollectionPanelSprite; // ui_elements_70
 
     [Header("inventory.png — quick slot (fallback)")]
     [SerializeField] Sprite slotButtonBase;
@@ -181,6 +182,48 @@ public class UIThemeApplier : MonoBehaviour
         img.sprite = dockBackground;
         img.type = Image.Type.Sliced;
         img.color = new Color(1f, 1f, 1f, 0.92f);
+    }
+
+    public void ApplyAfkCollectionPanel(Image image)
+    {
+        if (image == null) return;
+
+        Sprite sprite = afkCollectionPanelSprite != null
+            ? afkCollectionPanelSprite
+            : titleBarSprite != null
+                ? titleBarSprite
+                : UiElementsRuntimeSprites.Get("ui_elements_70");
+        if (sprite == null) return;
+
+        image.sprite = sprite;
+        image.type = HasSliceBorder(sprite) ? Image.Type.Sliced : Image.Type.Simple;
+        image.preserveAspect = false;
+        image.color = Color.white;
+        image.raycastTarget = false;
+    }
+
+    public void ApplyAfkCollectButton(Button button)
+    {
+        if (button == null) return;
+
+        var image = button.GetComponent<Image>();
+        if (image == null) return;
+
+        ApplyTextBarButton(button, image);
+        foreach (var label in button.GetComponentsInChildren<TextMeshProUGUI>(true))
+        {
+            label.color = ButtonTextColor;
+            label.fontSize = 20f;
+            label.alignment = TextAlignmentOptions.Center;
+        }
+    }
+
+    public Color AfkPanelTextColor => TitleTextColor;
+
+    static bool HasSliceBorder(Sprite sprite)
+    {
+        Vector4 border = sprite.border;
+        return border.x > 0f || border.y > 0f || border.z > 0f || border.w > 0f;
     }
 
     void ApplyStackedStatBars()
