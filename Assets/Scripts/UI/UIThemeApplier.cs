@@ -110,6 +110,8 @@ public class UIThemeApplier : MonoBehaviour
         ApplyQuickSlotLayouts();
         ApplyStatsBlockLayout();
         ApplyAutoButtonLayout();
+        ApplyLeaveButtonLayout();
+        BottomDockButtonLayout.Apply();
         ApplyHudTextBanners();
         EnsureResultPanels();
     }
@@ -219,6 +221,7 @@ public class UIThemeApplier : MonoBehaviour
     }
 
     public Color AfkPanelTextColor => TitleTextColor;
+    public Sprite AutoButtonSprite => autoButtonSprite;
 
     static bool HasSliceBorder(Sprite sprite)
     {
@@ -676,6 +679,12 @@ public class UIThemeApplier : MonoBehaviour
             return;
         }
 
+        if (name == "LeaveButton")
+        {
+            ApplyLeaveButton(button, image);
+            return;
+        }
+
         if (IsResultPanelButton(button))
             return;
 
@@ -719,6 +728,28 @@ public class UIThemeApplier : MonoBehaviour
 
         Sprite sprite = autoButtonSprite != null ? autoButtonSprite : textBarSprite;
         autoUi.ApplyTheme(sprite);
+    }
+
+    void ApplyLeaveButtonLayout()
+    {
+        foreach (var button in GetComponentsInChildren<Button>(true))
+        {
+            if (button.name != "LeaveButton") continue;
+            var image = button.GetComponent<Image>();
+            if (image == null) return;
+            ApplyLeaveButton(button, image);
+            return;
+        }
+    }
+
+    void ApplyLeaveButton(Button button, Image image)
+    {
+        var leaveUi = button.GetComponent<LeaveButtonUI>();
+        if (leaveUi == null)
+            leaveUi = button.gameObject.AddComponent<LeaveButtonUI>();
+
+        Sprite sprite = autoButtonSprite != null ? autoButtonSprite : textBarSprite;
+        leaveUi.ApplyTheme(sprite);
     }
 
     void ApplyQuickSlotButton(Button button, Image baseImage)

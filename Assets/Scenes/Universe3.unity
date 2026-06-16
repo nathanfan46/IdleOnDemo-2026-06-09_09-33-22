@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 165886050}
   - component: {fileID: 165886049}
+  - component: {fileID: 165886051}
   m_Layer: 0
   m_Name: WaveManager
   m_TagString: Untagged
@@ -160,9 +161,25 @@ MonoBehaviour:
   monsterPrefab: {fileID: 1856709543123497281, guid: bf0b43d7059e14aa0883e8da90c639d9, type: 3}
   lootPrefab: {fileID: 1232116130095920730, guid: a63f1cabaacb84645ad0d8d6d330a18e, type: 3}
   xpOrbPrefab: {fileID: 1232116130095920730, guid: 4654d274ad4024170a5b8d96f7ac2589, type: 3}
+  silverResourceShardPrefab: {fileID: 9100000000000000001, guid: c1111111222233334444555566667777, type: 3}
+  redResourceShardPrefab: {fileID: 9200000000000000001, guid: d2222222333344445555666677778888, type: 3}
   enemyProjectilePrefab: {fileID: 7589488017293353764, guid: 07beeda4f5ba441379118a9dee65b774, type: 3}
   portalPrefab: {fileID: 8822334455667788990, guid: 44f4a6e96fc04e1abea1e0a1a82cbd27, type: 3}
   defaultHpPotion: {fileID: 11400000, guid: c1a2b3c4d5e6478990abcdef11111111, type: 2}
+--- !u!114 &165886051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 165886048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9f8a7b6c5d4938271605f4e3d2c1b0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: IdleOn::UniverseAsteroidBootstrap
+  silverAsteroidPrefab: {fileID: 8100000000000000001, guid: aaa111222333444555666777888999aa, type: 3}
+  redAsteroidPrefab: {fileID: 8200000000000000001, guid: bbb111222333444555666777888999bb, type: 3}
 --- !u!4 &165886050
 Transform:
   m_ObjectHideFlags: 0

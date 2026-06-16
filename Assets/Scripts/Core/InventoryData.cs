@@ -5,6 +5,8 @@ public class InventoryData
     readonly Dictionary<string, int> consumables = new();
     readonly List<string> equipment = new();
     readonly Dictionary<string, string> equipped = new();
+    int silverCount;
+    int redCount;
 
     public void AddConsumable(string id, int count)
     {
@@ -43,10 +45,23 @@ public class InventoryData
         return itemId;
     }
 
+    public void AddResource(ResourceKind kind, int count)
+    {
+        if (kind == ResourceKind.Silver)
+            silverCount += count;
+        else
+            redCount += count;
+    }
+
+    public int GetResourceCount(ResourceKind kind) =>
+        kind == ResourceKind.Silver ? silverCount : redCount;
+
     public void Clear()
     {
         consumables.Clear();
         equipment.Clear();
         equipped.Clear();
+        silverCount = 0;
+        redCount = 0;
     }
 }

@@ -59,9 +59,15 @@ public class InventoryManager : MonoBehaviour
         if (starterHpPotion == null) return;
         if (GetConsumableCount(starterHpPotion) > 0) return;
         AddConsumable(starterHpPotion, 3);
-        if (starterMpPotion != null) AddConsumable(starterMpPotion, 2);
-        if (starterBoostPotion != null) AddConsumable(starterBoostPotion, 1);
     }
+
+    public void AddResource(ResourceKind kind, int count = 1)
+    {
+        data.AddResource(kind, count);
+        OnInventoryChanged?.Invoke();
+    }
+
+    public int GetResourceCount(ResourceKind kind) => data.GetResourceCount(kind);
 
     public void AddConsumable(ConsumableDefinition def, int count)
     {

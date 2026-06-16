@@ -56,14 +56,23 @@ public class AFKPopupUI : MonoBehaviour
     {
         EnsureUI();
 
-        int minutes = Mathf.Max(1, Mathf.RoundToInt(result.Seconds / 60f));
         if (bodyText != null)
         {
-            bodyText.text =
-                $"You were away for {minutes} min\n" +
-                $"+{result.XP} XP\n" +
-                $"+{result.Kills} kills\n" +
-                $"+{result.Potions} HP Potions";
+            string location = result.ReachedPortal
+                ? $"U{result.ResultUniverse} Portal"
+                : $"U{result.ResultUniverse} {result.ResultDisplayWave}/{result.ResultTotalWaves}";
+
+            var rewards = new System.Collections.Generic.List<string>();
+            if (result.XP > 0)
+                rewards.Add($"+{result.XP} XP");
+            if (result.RedAsteroids > 0)
+                rewards.Add($"+{result.RedAsteroids} Red");
+            if (result.SilverAsteroids > 0)
+                rewards.Add($"+{result.SilverAsteroids} Silver");
+
+            bodyText.text = rewards.Count > 0
+                ? $"{location}\n{string.Join("  ", rewards)}"
+                : location;
         }
 
         panel.transform.SetAsLastSibling();

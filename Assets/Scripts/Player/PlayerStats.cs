@@ -105,6 +105,9 @@ public class PlayerStats : MonoBehaviour
 
     void Start()
     {
+        if (GameManager.Instance != null && GameManager.Instance.IsHudBootstrapping)
+            return;
+
         if (GameManager.Instance != null && GameManager.Instance.ConsumeLoadSaveFlag())
             LoadFromSave();
     }
@@ -169,6 +172,12 @@ public class PlayerStats : MonoBehaviour
             SaveManager.GetSavedATK(),
             SaveManager.GetSavedDEF());
         NotifyStatsChanged();
+    }
+
+    public void ApplyContinueCatchUp(int universe, int waveIndex)
+    {
+        data.RestoreToFull();
+        GainXP(SaveManager.CalculateContinueCatchUpXp(universe, waveIndex));
     }
 
     public void ApplyEquipmentBonus(int atk, int def)

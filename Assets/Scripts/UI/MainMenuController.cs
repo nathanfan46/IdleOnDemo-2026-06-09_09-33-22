@@ -14,6 +14,16 @@ public class MainMenuController : MonoBehaviour
 
     void Start()
     {
+        RefreshContinueButton();
+    }
+
+    void OnEnable()
+    {
+        RefreshContinueButton();
+    }
+
+    void RefreshContinueButton()
+    {
         if (continueButton != null)
             continueButton.gameObject.SetActive(SaveManager.HasSave());
     }
@@ -40,7 +50,7 @@ public class MainMenuController : MonoBehaviour
         }
 
         if (SaveManager.HasPendingAfkReturn())
-            GameManager.Instance.LoadAfkReturn();
+            GameManager.Instance.ContinueFromAfk();
         else
             GameManager.Instance.LoadUniverseFromMenu(SaveManager.GetSavedUniverse(), loadSave: true);
     }

@@ -49,6 +49,7 @@ public class HUDController : MonoBehaviour
         RefreshAutoButtonVisual();
         BindStats();
         RefreshHUD();
+        BottomDockButtonLayout.Apply();
     }
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -56,6 +57,8 @@ public class HUDController : MonoBehaviour
         PlayerStats.ReconcileInstance();
         BindStats();
         RefreshHUD();
+        if (scene.name.StartsWith("Universe"))
+            BottomDockButtonLayout.Apply();
     }
 
     void BindStats()

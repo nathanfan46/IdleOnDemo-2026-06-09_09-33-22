@@ -23,6 +23,8 @@ public class PersistentHUD : MonoBehaviour
 
         if (GetComponent<AFKPopupUI>() == null)
             gameObject.AddComponent<AFKPopupUI>();
+        if (GetComponent<LeaveConfirmPopupUI>() == null)
+            gameObject.AddComponent<LeaveConfirmPopupUI>();
     }
 
     void OnDestroy()

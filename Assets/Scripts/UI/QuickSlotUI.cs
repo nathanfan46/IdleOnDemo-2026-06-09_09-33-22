@@ -2,12 +2,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class QuickSlotUI : MonoBehaviour
 {
     [SerializeField] ConsumableDefinition hpPotion;
-    [SerializeField] ConsumableDefinition mpPotion;
-    [SerializeField] ConsumableDefinition boostPotion;
 
     [SerializeField] Button hpButton;
     [SerializeField] Button mpButton;
@@ -17,17 +18,48 @@ public class QuickSlotUI : MonoBehaviour
     [SerializeField] TextMeshProUGUI mpCount;
     [SerializeField] TextMeshProUGUI boostCount;
 
+    [SerializeField] Sprite silverHudIcon;
+    [SerializeField] Sprite redHudIcon;
+
     public ConsumableDefinition HpPotion => hpPotion;
-    public ConsumableDefinition MpPotion => mpPotion;
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
 
     void Start()
     {
+        EnsureHudIcons();
+        SetupResourceSlots();
         WireButtons();
         LayoutQuickSlots();
         BindInventory();
+    }
+
+    void EnsureHudIcons()
+    {
+        if (silverHudIcon == null)
+            silverHudIcon = LoadAsteroidSprite("Asteroids_1");
+        if (redHudIcon == null)
+            redHudIcon = LoadAsteroidSprite("Asteroids_0");
+    }
+
+    static Sprite LoadAsteroidSprite(string spriteName)
+    {
+        var sprites = Resources.LoadAll<Sprite>("Asteroids");
+        foreach (var sprite in sprites)
+        {
+            if (sprite.name == spriteName)
+                return sprite;
+        }
+#if UNITY_EDITOR
+        var assets = AssetDatabase.LoadAllAssetsAtPath("Assets/Art/LootItems/Asteroids.png");
+        foreach (var asset in assets)
+        {
+            if (asset is Sprite sprite && sprite.name == spriteName)
+                return sprite;
+        }
+#endif
+        return null;
     }
 
     void LayoutQuickSlots()
@@ -54,13 +86,48 @@ public class QuickSlotUI : MonoBehaviour
         if (mpButton != null)
         {
             mpButton.onClick.RemoveAllListeners();
-            mpButton.onClick.AddListener(() => UsePotion(mpPotion));
+            mpButton.interactable = false;
         }
         if (boostButton != null)
         {
             boostButton.onClick.RemoveAllListeners();
-            boostButton.onClick.AddListener(() => UsePotion(boostPotion));
+            boostButton.interactable = false;
         }
+    }
+
+    void SetupResourceSlots()
+    {
+        ApplyResourceHudIcon(mpButton, silverHudIcon);
+        ApplyResourceHudIcon(boostButton, redHudIcon);
+    }
+
+    void ApplyResourceHudIcon(Button button, Sprite icon)
+    {
+        if (button == null || icon == null) return;
+
+        var emoji = button.transform.Find("EmojiText");
+        if (emoji != null)
+            emoji.gameObject.SetActive(false);
+
+        var iconTransform = button.transform.Find("SlotIcon");
+        if (iconTransform == null)
+        {
+            var go = new GameObject("SlotIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(button.transform, false);
+            iconTransform = go.transform;
+            var rt = (RectTransform)iconTransform;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(34f, 34f);
+        }
+
+        var image = iconTransform.GetComponent<Image>();
+        image.sprite = icon;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.color = Color.white;
     }
 
     void BindInventory()
@@ -80,8 +147,8 @@ public class QuickSlotUI : MonoBehaviour
     void RefreshSlots()
     {
         UpdateSlot(hpPotion, hpButton, hpCount);
-        UpdateSlot(mpPotion, mpButton, mpCount);
-        UpdateSlot(boostPotion, boostButton, boostCount);
+        UpdateResourceSlot(ResourceKind.Silver, mpButton, mpCount);
+        UpdateResourceSlot(ResourceKind.Red, boostButton, boostCount);
     }
 
     void UpdateSlot(ConsumableDefinition def, Button btn, TextMeshProUGUI label)
@@ -90,6 +157,15 @@ public class QuickSlotUI : MonoBehaviour
         int count = InventoryManager.Instance.GetConsumableCount(def);
         label.text = "x" + count;
         btn.interactable = count > 0;
+    }
+
+    void UpdateResourceSlot(ResourceKind kind, Button btn, TextMeshProUGUI label)
+    {
+        if (InventoryManager.Instance == null) return;
+        if (label != null)
+            label.text = "x" + InventoryManager.Instance.GetResourceCount(kind);
+        if (btn != null)
+            btn.interactable = false;
     }
 
     public void UsePotion(ConsumableDefinition def)

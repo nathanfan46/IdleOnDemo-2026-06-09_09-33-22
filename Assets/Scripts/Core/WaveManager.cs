@@ -10,6 +10,8 @@ public class WaveManager : MonoBehaviour
     [SerializeField] GameObject monsterPrefab;
     [SerializeField] GameObject lootPrefab;
     [SerializeField] GameObject xpOrbPrefab;
+    [SerializeField] GameObject silverResourceShardPrefab;
+    [SerializeField] GameObject redResourceShardPrefab;
     [SerializeField] GameObject enemyProjectilePrefab;
     [SerializeField] GameObject portalPrefab;
     [SerializeField] ConsumableDefinition defaultHpPotion;
@@ -169,6 +171,7 @@ public class WaveManager : MonoBehaviour
         {
             waveInProgress = false;
             currentWaveIndex++;
+            GameManager.Instance?.SaveProgress(recordExitTime: false);
             StartCoroutine(StartWave(currentWaveIndex));
         }
     }
@@ -187,6 +190,13 @@ public class WaveManager : MonoBehaviour
         obj.GetComponent<LootController>().InitXP(xp);
     }
 
+    public void SpawnResourceLoot(Vector3 pos, ResourceKind kind)
+    {
+        GameObject prefab = kind == ResourceKind.Silver ? silverResourceShardPrefab : redResourceShardPrefab;
+        if (prefab == null) return;
+        Instantiate(prefab, pos, Quaternion.identity);
+    }
+
     public void SpawnEnemyProjectile(Vector3 from, Vector3 to, float damage)
     {
         if (enemyProjectilePrefab == null) return;
@@ -198,8 +208,6 @@ public class WaveManager : MonoBehaviour
     {
         if (portalPrefab == null) return;
         activePortal = Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
-        AutoController.Instance?.SetAutoMode(false);
-        HUDController.Instance?.SetAutoMode(false);
     }
 
     void SetWaveHud(int current, int total)

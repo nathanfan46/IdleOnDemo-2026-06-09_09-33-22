@@ -65,6 +65,19 @@ public static class SaveManager
     public static int GetSavedUniverse() => PlayerPrefs.GetInt("universe", 1);
     public static int GetSavedWave() => PlayerPrefs.GetInt("wave", 0);
 
+    /// <summary>0-based wave index in save. Display wave = index + 1 unless all waves cleared.</summary>
+    public static int GetDisplayWave(int waveIndex, int totalWaves)
+    {
+        if (totalWaves > 0 && waveIndex >= totalWaves)
+            return totalWaves;
+        return Mathf.Clamp(waveIndex + 1, 1, totalWaves > 0 ? totalWaves : 1);
+    }
+
+    public static int CalculateContinueCatchUpXp(int universe, int waveIndex)
+    {
+        return 40 + waveIndex * 30 + (universe - 1) * 50;
+    }
+
     public static bool HasAllWavesCleared(int totalWaves) =>
         HasSave() && totalWaves > 0 && GetSavedWave() >= totalWaves;
     public const int AfkDemoUniverse = 3;
@@ -74,11 +87,10 @@ public static class SaveManager
     public static bool HasPendingAfkReturn() =>
         HasSave() && HasExitTime() && GetAFKSeconds() > AfkReturnMinSeconds;
 
-    /// <summary>IdleOn-style AFK resolve: demo always lands at U3 final wave (all cleared).</summary>
-    public static void SetAfkRunEndpoint()
+    public static void ApplyAfkWaveProgress(AfkWaveProgress progress)
     {
-        PlayerPrefs.SetInt("universe", AfkDemoUniverse);
-        PlayerPrefs.SetInt("wave", Universe3WaveCount);
+        PlayerPrefs.SetInt("universe", progress.Universe);
+        PlayerPrefs.SetInt("wave", progress.WaveIndex);
         PlayerPrefs.Save();
     }
 

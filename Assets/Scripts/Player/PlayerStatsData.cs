@@ -57,6 +57,12 @@ public class PlayerStatsData
         CurrentMP = System.Math.Min(MaxMP, CurrentMP + amount);
     }
 
+    public void RestoreToFull()
+    {
+        CurrentHP = MaxHP;
+        CurrentMP = MaxMP;
+    }
+
     public void UseMP(int amount)
     {
         CurrentMP = System.Math.Max(0, CurrentMP - amount);
