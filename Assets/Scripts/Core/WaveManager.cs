@@ -32,11 +32,11 @@ public class WaveManager : MonoBehaviour
         if (waves == null || waves.Length == 0) yield break;
         if (index >= waves.Length)
         {
-            FindFirstObjectByType<HUDController>()?.SetWaveText(waves.Length, waves.Length);
+            HUDController.Instance?.SetWaveText(waves.Length, waves.Length);
             SpawnPortal();
             yield break;
         }
-        FindFirstObjectByType<HUDController>()?.SetWaveText(index + 1, waves.Length);
+        HUDController.Instance?.SetWaveText(index + 1, waves.Length);
         yield return new WaitForSeconds(2f);
         waveInProgress = true;
         WaveDefinition wave = waves[index];
@@ -63,8 +63,7 @@ public class WaveManager : MonoBehaviour
 
     Vector2 GetRandomSpawnPoint()
     {
-        Camera cam = Camera.main;
-        Vector3 bounds = cam.ScreenToWorldPoint(new Vector3(Screen.width, Screen.height, -cam.transform.position.z));
+        Vector2 bounds = GetPlayAreaHalfExtents();
         int edge = Random.Range(0, 4);
         return edge switch
         {
@@ -73,6 +72,29 @@ public class WaveManager : MonoBehaviour
             2 => new Vector2(bounds.x + 1f, Random.Range(-bounds.y, bounds.y)),
             _ => new Vector2(Random.Range(-bounds.x, bounds.x), -bounds.y - 1f),
         };
+    }
+
+    static Vector2 GetPlayAreaHalfExtents()
+    {
+        if (PlayAreaController.Instance != null)
+            return PlayAreaController.Instance.HalfExtents;
+
+        Camera cam = Camera.main;
+        if (cam == null)
+            cam = Object.FindAnyObjectByType<Camera>();
+
+        if (cam != null)
+        {
+            float depth = -cam.transform.position.z;
+            Vector3 bl = cam.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
+            Vector3 tr = cam.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+            return new Vector2(
+                Mathf.Max(Mathf.Abs(bl.x), Mathf.Abs(tr.x)),
+                Mathf.Max(Mathf.Abs(bl.y), Mathf.Abs(tr.y)));
+        }
+
+        // Portrait play area fallback (ortho size 5, dock inset ~22%)
+        return new Vector2(2.2f, 3.5f);
     }
 
     public void OnMonsterDied(MonsterController mc)
@@ -111,6 +133,5 @@ public class WaveManager : MonoBehaviour
     {
         if (portalPrefab == null) return;
         activePortal = Instantiate(portalPrefab, Vector3.zero, Quaternion.identity);
-        FindFirstObjectByType<HUDController>()?.SetAutoMode(true);
     }
 }

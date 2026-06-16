@@ -1,9 +1,12 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class HUDController : MonoBehaviour
 {
+    public static HUDController Instance { get; private set; }
+
     [SerializeField] Slider hpBar;
     [SerializeField] Slider mpBar;
     [SerializeField] Slider xpBar;
@@ -11,56 +14,112 @@ public class HUDController : MonoBehaviour
     [SerializeField] TextMeshProUGUI statsText;
     [SerializeField] TextMeshProUGUI waveText;
     [SerializeField] Button autoButton;
-    [SerializeField] Image autoButtonImage;
+    [SerializeField] AutoButtonUI autoButtonUI;
 
-    Color autoOnColor = new Color(0.2f, 0.8f, 0.2f);
-    Color autoOffColor = new Color(0.4f, 0.4f, 0.4f);
+    bool autoOn;
 
-    bool autoOn = false;
+    public bool IsAutoOn => autoOn;
 
     void Awake()
     {
+        Instance = this;
+
         var panelImage = GetComponent<Image>();
         if (panelImage != null)
             panelImage.raycastTarget = false;
+
+        ResolveAutoButtonUi();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        UnbindStats();
     }
 
     void Start()
     {
-        autoButton.onClick.AddListener(ToggleAuto);
-        UpdateAutoButton();
-        InvokeRepeating(nameof(RefreshHUD), 0f, 0.1f);
+        RefreshAutoButtonVisual();
+        BindStats();
+        RefreshHUD();
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        PlayerStats.ReconcileInstance();
+        BindStats();
+        RefreshHUD();
+    }
+
+    void BindStats()
+    {
+        UnbindStats();
+        if (PlayerStats.Instance == null) return;
+        PlayerStats.Instance.OnStatsChanged += RefreshHUD;
+    }
+
+    void UnbindStats()
+    {
+        if (PlayerStats.Instance != null)
+            PlayerStats.Instance.OnStatsChanged -= RefreshHUD;
+    }
+
+    void Update()
+    {
+        if (PlayerStats.Instance == null)
+            PlayerStats.ReconcileInstance();
+    }
+
+    void ResolveAutoButtonUi()
+    {
+        if (autoButtonUI != null) return;
+        if (autoButton != null)
+            autoButtonUI = autoButton.GetComponent<AutoButtonUI>();
+        if (autoButtonUI == null && autoButton != null)
+            autoButtonUI = autoButton.gameObject.AddComponent<AutoButtonUI>();
     }
 
     void RefreshHUD()
     {
         var stats = PlayerStats.Instance;
         if (stats == null) return;
-        hpBar.value = (float)stats.CurrentHP / stats.MaxHP;
-        mpBar.value = (float)stats.CurrentMP / stats.MaxMP;
-        xpBar.value = (float)stats.CurrentXP / stats.XPRequiredForNextLevel();
+
+        UIThemeApplier.SyncSliderFill(hpBar, (float)stats.CurrentHP / stats.MaxHP);
+        UIThemeApplier.SyncSliderFill(mpBar, (float)stats.CurrentMP / stats.MaxMP);
+        UIThemeApplier.SyncSliderFill(xpBar, (float)stats.CurrentXP / stats.XPRequiredForNextLevel());
+
         if (levelText != null)
             levelText.text = "LV " + stats.Level;
         if (statsText != null)
-            statsText.text = $"ATK {stats.TotalATK}  DEF {stats.TotalDEF}";
+            statsText.text = $"ATK {stats.TotalATK}\nDEF {stats.TotalDEF}";
     }
+
+    public void RefreshHUDNow() => RefreshHUD();
 
     public void SetWaveText(int current, int total)
     {
         waveText.text = $"Wave {current}/{total}";
     }
 
+    public void ToggleAutoMode() => SetAutoMode(!autoOn);
+
     public void SetAutoMode(bool on)
     {
         autoOn = on;
-        UpdateAutoButton();
+        RefreshAutoButtonVisual();
         AutoController.Instance?.SetAutoMode(on);
     }
 
-    void ToggleAuto() => SetAutoMode(!autoOn);
-
-    void UpdateAutoButton()
+    public void RefreshAutoButtonVisual()
     {
-        autoButtonImage.color = autoOn ? autoOnColor : autoOffColor;
+        ResolveAutoButtonUi();
+        autoButtonUI?.SetAutoOn(autoOn);
     }
 }

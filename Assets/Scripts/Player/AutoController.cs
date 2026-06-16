@@ -20,17 +20,33 @@ public class AutoController : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        ResolveReferences();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    void ResolveReferences()
+    {
         if (gamerController == null)
             gamerController = GetComponent<GamerController>();
         if (quickSlotUI == null)
-            quickSlotUI = FindFirstObjectByType<QuickSlotUI>();
+            quickSlotUI = FindAnyObjectByType<QuickSlotUI>();
+        if (hpPotion == null && quickSlotUI != null)
+            hpPotion = quickSlotUI.HpPotion;
+        if (mpPotion == null && quickSlotUI != null)
+            mpPotion = quickSlotUI.MpPotion;
     }
 
     public void SetAutoMode(bool on) { autoOn = on; }
 
     void Update()
     {
-        if (!autoOn || GameManager.Instance.IsGamePaused) return;
+        if (!autoOn) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
         AutoHeal();
 
         if (WaveManager.Instance != null && WaveManager.Instance.PortalIsOpen)
@@ -52,7 +68,12 @@ public class AutoController : MonoBehaviour
 
     void AutoHeal()
     {
+        if (!autoOn) return;
+
+        ResolveReferences();
         var stats = PlayerStats.Instance;
+        if (stats == null) return;
+
         if ((float)stats.CurrentHP / stats.MaxHP < 0.3f)
             quickSlotUI?.UsePotion(hpPotion);
         if ((float)stats.CurrentMP / stats.MaxMP < 0.2f)

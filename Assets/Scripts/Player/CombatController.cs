@@ -39,7 +39,7 @@ public class CombatController : MonoBehaviour
     {
         MonsterController nearest = null;
         float minDist = float.MaxValue;
-        foreach (var mc in FindObjectsByType<MonsterController>(FindObjectsSortMode.None))
+        foreach (var mc in FindObjectsByType<MonsterController>())
         {
             float dist = Vector2.Distance(transform.position, mc.transform.position);
             if (dist <= maxRange && dist < minDist)

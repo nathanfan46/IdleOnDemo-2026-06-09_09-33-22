@@ -17,18 +17,51 @@ public class QuickSlotUI : MonoBehaviour
     [SerializeField] TextMeshProUGUI mpCount;
     [SerializeField] TextMeshProUGUI boostCount;
 
+    public ConsumableDefinition HpPotion => hpPotion;
+    public ConsumableDefinition MpPotion => mpPotion;
+
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
 
     void Start()
     {
-        hpButton.onClick.AddListener(() => UsePotion(hpPotion));
-        mpButton.onClick.AddListener(() => UsePotion(mpPotion));
-        boostButton.onClick.AddListener(() => UsePotion(boostPotion));
+        WireButtons();
+        LayoutQuickSlots();
         BindInventory();
     }
 
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode) => BindInventory();
+    void LayoutQuickSlots()
+    {
+        UIThemeApplier.LayoutQuickSlotButton(hpButton != null ? hpButton.transform : null);
+        UIThemeApplier.LayoutQuickSlotButton(mpButton != null ? mpButton.transform : null);
+        UIThemeApplier.LayoutQuickSlotButton(boostButton != null ? boostButton.transform : null);
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        PlayerStats.ReconcileInstance();
+        WireButtons();
+        BindInventory();
+    }
+
+    void WireButtons()
+    {
+        if (hpButton != null)
+        {
+            hpButton.onClick.RemoveAllListeners();
+            hpButton.onClick.AddListener(() => UsePotion(hpPotion));
+        }
+        if (mpButton != null)
+        {
+            mpButton.onClick.RemoveAllListeners();
+            mpButton.onClick.AddListener(() => UsePotion(mpPotion));
+        }
+        if (boostButton != null)
+        {
+            boostButton.onClick.RemoveAllListeners();
+            boostButton.onClick.AddListener(() => UsePotion(boostPotion));
+        }
+    }
 
     void BindInventory()
     {
@@ -62,24 +95,37 @@ public class QuickSlotUI : MonoBehaviour
     public void UsePotion(ConsumableDefinition def)
     {
         if (def == null) return;
+        if (InventoryManager.Instance == null) return;
+        if (InventoryManager.Instance.GetConsumableCount(def) <= 0) return;
+
+        PlayerStats.ReconcileInstance();
+        var stats = PlayerStats.Instance;
+        if (stats == null) return;
+
+        if (!TryApplyEffect(stats, def)) return;
         if (!InventoryManager.Instance.UseConsumable(def)) return;
-        ApplyEffect(def);
+
+        if (def.effect == ConsumableEffect.BoostATK)
+            StartCoroutine(TemporaryATKBoost(def.value, def.duration));
+
+        HUDController.Instance?.RefreshHUDNow();
+        RefreshSlots();
     }
 
-    void ApplyEffect(ConsumableDefinition def)
+    bool TryApplyEffect(PlayerStats stats, ConsumableDefinition def)
     {
-        var stats = PlayerStats.Instance;
         switch (def.effect)
         {
             case ConsumableEffect.RestoreHP:
-                stats.RestoreHP(Mathf.RoundToInt(stats.MaxHP * def.value));
-                break;
+                stats.RestoreHP(Mathf.Max(1, Mathf.RoundToInt(stats.MaxHP * def.value)));
+                return true;
             case ConsumableEffect.RestoreMP:
-                stats.RestoreMP(Mathf.RoundToInt(stats.MaxMP * def.value));
-                break;
+                stats.RestoreMP(Mathf.Max(1, Mathf.RoundToInt(stats.MaxMP * def.value)));
+                return true;
             case ConsumableEffect.BoostATK:
-                StartCoroutine(TemporaryATKBoost(def.value, def.duration));
-                break;
+                return true;
+            default:
+                return false;
         }
     }
 

@@ -1,15 +1,17 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 
 public class PersistentHUD : MonoBehaviour
 {
     static GameObject hudRoot;
 
-    [SerializeField] GameObject eventSystem;
-
     void Awake()
     {
+        if (!Application.isPlaying)
+            return;
+
+        if (!gameObject.scene.name.StartsWith("Universe"))
+            return;
+
         if (hudRoot != null)
         {
             Destroy(gameObject);
@@ -18,15 +20,6 @@ public class PersistentHUD : MonoBehaviour
 
         hudRoot = gameObject;
         DontDestroyOnLoad(gameObject);
-
-        if (eventSystem != null)
-            DontDestroyOnLoad(eventSystem);
-        else
-        {
-            var es = FindFirstObjectByType<EventSystem>();
-            if (es != null)
-                DontDestroyOnLoad(es.gameObject);
-        }
     }
 
     void OnDestroy()
@@ -35,10 +28,13 @@ public class PersistentHUD : MonoBehaviour
             hudRoot = null;
     }
 
-    public static void DestroyIfExists()
+    public static void DestroyIfExists(bool immediate = false)
     {
         if (hudRoot == null) return;
-        Destroy(hudRoot);
+        if (immediate || !Application.isPlaying)
+            Object.DestroyImmediate(hudRoot);
+        else
+            Object.Destroy(hudRoot);
         hudRoot = null;
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TestMonster
   m_EditorClassIdentifier: IdleOn.Data::MonsterDefinition
   monsterName: 
-  sprite: {fileID: 0}
+  sprite: {fileID: 5302385323135332784, guid: 866477f41b9c14e4fba62fab458dc90c, type: 3}
   baseHp: 50
   baseAtk: 8
   baseDef: 0

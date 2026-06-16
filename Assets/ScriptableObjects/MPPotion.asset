@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MPPotion
   m_EditorClassIdentifier: IdleOn.Data::ConsumableDefinition
   itemName: MP Potion
-  icon: {fileID: 0}
+  icon: {fileID: -5805942895302762291, guid: 946c657bdd09c4d99912193b2d88bf8c, type: 3}
   effect: 1
   value: 0.5
   duration: 0

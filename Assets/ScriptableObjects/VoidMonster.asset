@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: VoidMonster
   m_EditorClassIdentifier: IdleOn.Data::MonsterDefinition
   monsterName: Void Crawler
-  sprite: {fileID: 0}
+  sprite: {fileID: -3263309154711798340, guid: cc82105cc7a83423bbea30e2f05ea056, type: 3}
   baseHp: 70
-  baseAtk: 10
+  baseAtk: 7
   baseDef: 1
   moveSpeed: 1.2
-  attackRange: 4
-  attackRate: 0.6
+  attackRange: 3.5
+  attackRate: 0.48
   shootsProjectiles: 1
   isBoss: 0
   projectileBurstCount: 1

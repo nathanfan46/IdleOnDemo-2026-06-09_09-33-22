@@ -5,6 +5,13 @@ public class MainMenuController : MonoBehaviour
 {
     [SerializeField] Button continueButton;
 
+    void Awake()
+    {
+        var persistentHud = GetComponent<PersistentHUD>();
+        if (persistentHud != null)
+            Destroy(persistentHud);
+    }
+
     void Start()
     {
         if (continueButton != null)
@@ -14,14 +21,13 @@ public class MainMenuController : MonoBehaviour
     public void OnNewGame()
     {
         SaveManager.ClearSave();
-        PersistentHUD.DestroyIfExists();
-        PersistentPlayer.DestroyIfExists();
-        GameManager.Instance.LoadUniverse(1);
+        InventoryManager.DestroyIfExists(immediate: true);
+        GameManager.Instance.LoadUniverseFromMenu(1);
     }
 
     public void OnContinue()
     {
         if (!SaveManager.HasSave()) return;
-        GameManager.Instance.LoadUniverseFromSave(SaveManager.GetSavedUniverse());
+        GameManager.Instance.LoadUniverseFromMenu(SaveManager.GetSavedUniverse(), loadSave: true);
     }
 }

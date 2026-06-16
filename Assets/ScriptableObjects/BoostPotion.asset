@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BoostPotion
   m_EditorClassIdentifier: IdleOn.Data::ConsumableDefinition
   itemName: Boost Potion
-  icon: {fileID: 0}
+{fileID: -8964628425073259918, guid: 946c657bdd09c4d99912193b2d88bf8c, type: 3}
   effect: 2
   value: 0.2
   duration: 10

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HPPotion
   m_EditorClassIdentifier: IdleOn.Data::ConsumableDefinition
   itemName: HP Potion
-  icon: {fileID: 0}
+  icon: {fileID: -5461415109953742664, guid: 946c657bdd09c4d99912193b2d88bf8c, type: 3}
   effect: 0
   value: 0.3
   duration: 0

@@ -12,12 +12,42 @@ public class MonsterController : MonoBehaviour
     public int Defense => def != null ? def.baseDef : 0;
     public bool IsBoss => def != null && def.isBoss;
 
+    public Vector2 HitCenter
+    {
+        get
+        {
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null)
+                return sr.bounds.center;
+            return transform.position;
+        }
+    }
+
+    public float HitRadius
+    {
+        get
+        {
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null)
+            {
+                Vector3 extents = sr.bounds.extents;
+                return Mathf.Max(extents.x, extents.y) * 0.82f;
+            }
+
+            var col = GetComponent<CircleCollider2D>();
+            if (col == null) return 0.4f;
+            float s = Mathf.Max(transform.lossyScale.x, transform.lossyScale.y);
+            return col.radius * s;
+        }
+    }
+
     public void Init(MonsterDefinition definition, float statMultiplier)
     {
         def = definition;
         MaxHp = def.baseHp * statMultiplier;
         currentHp = MaxHp;
-        player = PlayerStats.Instance.transform;
+        if (PlayerStats.Instance != null)
+            player = PlayerStats.Instance.transform;
         int universe = GameManager.GetCurrentUniverse();
         shootsProjectiles = def.shootsProjectiles || universe >= 2;
         if (def.sprite != null)
@@ -25,11 +55,26 @@ public class MonsterController : MonoBehaviour
 
         if (def.isBoss)
             transform.localScale = Vector3.one * 3.5f;
+
+        FitColliderToSprite();
+    }
+
+    void FitColliderToSprite()
+    {
+        var sr = GetComponent<SpriteRenderer>();
+        var col = GetComponent<CircleCollider2D>();
+        if (sr == null || sr.sprite == null || col == null) return;
+
+        Bounds bounds = sr.bounds;
+        Vector3 localCenter = transform.InverseTransformPoint(bounds.center);
+        col.offset = new Vector2(localCenter.x, localCenter.y);
+        col.radius = Mathf.Max(bounds.extents.x, bounds.extents.y) * 0.82f / Mathf.Max(transform.lossyScale.x, transform.lossyScale.y);
     }
 
     void Update()
     {
-        if (GameManager.Instance.IsGamePaused || player == null) return;
+        if (player == null || def == null) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
         DriftTowardPlayer();
         TryAttack();
     }

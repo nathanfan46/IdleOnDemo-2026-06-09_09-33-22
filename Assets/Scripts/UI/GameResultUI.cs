@@ -20,7 +20,11 @@ public class GameResultUI : MonoBehaviour
         HideAll();
     }
 
-    void Start() => BindPlayerDeath();
+    void Start()
+    {
+        BindPlayerDeath();
+        RefreshPanelTheme();
+    }
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -88,6 +92,7 @@ public class GameResultUI : MonoBehaviour
         {
             victoryPanel.transform.SetAsLastSibling();
             victoryPanel.SetActive(true);
+            RefreshPanelTheme();
         }
     }
 
@@ -109,36 +114,27 @@ public class GameResultUI : MonoBehaviour
         {
             defeatPanel.transform.SetAsLastSibling();
             defeatPanel.SetActive(true);
+            RefreshPanelTheme();
         }
+    }
+
+    void RefreshPanelTheme()
+    {
+        var theme = GetComponent<UIThemeApplier>();
+        if (theme != null)
+            theme.RefreshResultPanels();
     }
 
     public void OnReturnToMenu()
     {
-        StartCoroutine(ReturnToMenuNextFrame());
-    }
-
-    IEnumerator ReturnToMenuNextFrame()
-    {
-        HideAll();
-        gameEnded = false;
-        yield return null;
-
+        Time.timeScale = 1f;
         if (GameManager.Instance != null)
             GameManager.Instance.ReturnToMainMenu();
         else
         {
-            Time.timeScale = 1f;
-            SceneManager.sceneLoaded -= FallbackMainMenuCleanup;
-            SceneManager.sceneLoaded += FallbackMainMenuCleanup;
+            GameManager.CleanupPersistentObjects();
             SceneManager.LoadScene("MainMenu");
         }
-    }
-
-    static void FallbackMainMenuCleanup(Scene scene, LoadSceneMode mode)
-    {
-        if (scene.name != "MainMenu") return;
-        SceneManager.sceneLoaded -= FallbackMainMenuCleanup;
-        GameManager.CleanupPersistentObjects();
     }
 
     void HideAll()

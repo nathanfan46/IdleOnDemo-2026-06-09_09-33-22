@@ -27,15 +27,42 @@ public class PlayerStats : MonoBehaviour
 
     public event Action OnLevelUp;
     public event Action OnDeath;
+    public event Action OnStatsChanged;
 
     void Awake()
     {
-        if (Instance != null && Instance != this)
+        var existing = Instance;
+        bool existingValid = existing != null;
+        bool isPersistent = GetComponent<PersistentPlayer>() != null;
+
+        if (existingValid && existing != this)
         {
-            Destroy(gameObject);
-            return;
+            bool existingPersistent = existing.GetComponent<PersistentPlayer>() != null;
+            if (isPersistent && !existingPersistent)
+            {
+                Destroy(existing.gameObject);
+                Instance = this;
+            }
+            else
+            {
+                Destroy(gameObject);
+                return;
+            }
         }
-        Instance = this;
+        else if (!existingValid)
+        {
+            var persistent = FindPersistentStats();
+            if (persistent != null && persistent != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+        else
+        {
+            Instance = this;
+        }
     }
 
     void OnDestroy()
@@ -43,6 +70,38 @@ public class PlayerStats : MonoBehaviour
         if (Instance == this)
             Instance = null;
     }
+
+    public static void ReconcileInstance()
+    {
+        var persistent = FindPersistentStats();
+        if (persistent != null)
+        {
+            Instance = persistent;
+            return;
+        }
+
+        if (Instance != null) return;
+
+        var player = GameObject.FindGameObjectWithTag("Player");
+        if (player != null)
+        {
+            var stats = player.GetComponent<PlayerStats>();
+            if (stats != null)
+                Instance = stats;
+        }
+    }
+
+    static PlayerStats FindPersistentStats()
+    {
+        foreach (var stats in FindObjectsByType<PlayerStats>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (stats.GetComponent<PersistentPlayer>() != null)
+                return stats;
+        }
+        return null;
+    }
+
+    void NotifyStatsChanged() => OnStatsChanged?.Invoke();
 
     void Start()
     {
@@ -54,13 +113,22 @@ public class PlayerStats : MonoBehaviour
     {
         int before = data.Level;
         data.GainXP(amount);
-        if (data.Level > before) OnLevelUp?.Invoke();
+        if (data.Level > before)
+        {
+            OnLevelUp?.Invoke();
+            NotifyStatsChanged();
+        }
+        else
+        {
+            NotifyStatsChanged();
+        }
     }
 
     public void TakeDamage(int rawDamage)
     {
         if (isDead) return;
         data.TakeDamage(rawDamage);
+        NotifyStatsChanged();
         if (CurrentHP <= 0)
         {
             isDead = true;
@@ -68,9 +136,25 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-    public void RestoreHP(int amount) => data.RestoreHP(amount);
-    public void RestoreMP(int amount) => data.RestoreMP(amount);
-    public void UseMP(int amount) => data.UseMP(amount);
+    public void RestoreHP(int amount)
+    {
+        if (amount <= 0) return;
+        data.RestoreHP(amount);
+        NotifyStatsChanged();
+    }
+
+    public void RestoreMP(int amount)
+    {
+        if (amount <= 0) return;
+        data.RestoreMP(amount);
+        NotifyStatsChanged();
+    }
+
+    public void UseMP(int amount)
+    {
+        data.UseMP(amount);
+        NotifyStatsChanged();
+    }
     public int XPRequiredForNextLevel() => data.XPRequiredForNextLevel();
 
     public void LoadFromSave()
@@ -84,6 +168,7 @@ public class PlayerStats : MonoBehaviour
             SaveManager.GetSavedMaxMP(),
             SaveManager.GetSavedATK(),
             SaveManager.GetSavedDEF());
+        NotifyStatsChanged();
     }
 
     public void ApplyEquipmentBonus(int atk, int def)

@@ -6,35 +6,70 @@ using UnityEngine.UI;
 public class GamerController : MonoBehaviour
 {
     [SerializeField] float boundaryPadding = 0.5f;
+    [Header("Direction sprites (optional)")]
+    [SerializeField] Sprite spriteUp;
+    [SerializeField] Sprite spriteDown;
+    [SerializeField] Sprite spriteLeft;
+    [SerializeField] Sprite spriteRight;
 
     Camera mainCam;
     Vector2 screenBounds;
     Collider2D bodyCollider;
     SpriteRenderer spriteRenderer;
     bool isDragging;
+    Vector3 lastPosition;
+    bool hasDirectionSprites;
 
     void Awake()
     {
         bodyCollider = GetComponent<Collider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        hasDirectionSprites = spriteUp != null && spriteDown != null && spriteLeft != null && spriteRight != null;
     }
 
     void Start()
     {
         mainCam = Camera.main;
         RefreshScreenBounds();
+        lastPosition = transform.position;
     }
 
     void Update()
     {
-        if (GameManager.Instance.IsGamePaused) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
         RefreshScreenBounds();
         if (AutoController.Instance != null && AutoController.Instance.IsAutoOn) return;
         HandleDragInput();
     }
 
+    void LateUpdate()
+    {
+        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        UpdateFacingFromMovement();
+        lastPosition = transform.position;
+    }
+
+    void UpdateFacingFromMovement()
+    {
+        if (!hasDirectionSprites || spriteRenderer == null) return;
+
+        Vector2 delta = (Vector2)(transform.position - lastPosition);
+        if (delta.sqrMagnitude < 0.00001f) return;
+
+        if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+            spriteRenderer.sprite = delta.x > 0f ? spriteRight : spriteLeft;
+        else
+            spriteRenderer.sprite = delta.y > 0f ? spriteUp : spriteDown;
+    }
+
     void RefreshScreenBounds()
     {
+        if (PlayAreaController.Instance != null)
+        {
+            screenBounds = PlayAreaController.Instance.HalfExtents;
+            return;
+        }
+
         if (mainCam == null) mainCam = Camera.main;
         if (mainCam == null) return;
         Vector3 max = mainCam.ScreenToWorldPoint(
@@ -46,6 +81,7 @@ public class GamerController : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
+            if (!IsPointerInPlayArea(Input.mousePosition)) return;
             if (IsPointerOverBlockingUI(Input.mousePosition)) return;
             isDragging = IsPointerOnPlayer(Input.mousePosition);
         }
@@ -57,6 +93,7 @@ public class GamerController : MonoBehaviour
             Touch touch = Input.GetTouch(0);
             if (touch.phase == TouchPhase.Began)
             {
+                if (!IsPointerInPlayArea(touch.position)) return;
                 if (IsPointerOverBlockingUI(touch.position, touch.fingerId)) return;
                 isDragging = IsPointerOnPlayer(touch.position);
             }
@@ -97,8 +134,19 @@ public class GamerController : MonoBehaviour
         return bodyCollider != null && bodyCollider.OverlapPoint(world);
     }
 
+    bool IsPointerInPlayArea(Vector2 screenPos)
+    {
+        if (PlayAreaController.Instance != null)
+            return PlayAreaController.Instance.IsAboveBottomDock(screenPos);
+        return true;
+    }
+
     Vector3 ScreenToWorld(Vector2 screenPos)
     {
+        if (PlayAreaController.Instance != null)
+            return PlayAreaController.Instance.ScreenToWorld(screenPos);
+
+        if (mainCam == null) mainCam = Camera.main;
         Vector3 world = mainCam.ScreenToWorldPoint(
             new Vector3(screenPos.x, screenPos.y, -mainCam.transform.position.z));
         world.z = 0f;
@@ -107,7 +155,7 @@ public class GamerController : MonoBehaviour
 
     public void MoveTo(Vector3 target, float speed)
     {
-        if (GameManager.Instance.IsGamePaused) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
         transform.position = ClampToPlayArea(
             Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime));
     }

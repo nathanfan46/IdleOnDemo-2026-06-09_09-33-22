@@ -22,10 +22,13 @@ public class PersistentPlayer : MonoBehaviour
             playerRoot = null;
     }
 
-    public static void DestroyIfExists()
+    public static void DestroyIfExists(bool immediate = false)
     {
         if (playerRoot == null) return;
-        Destroy(playerRoot);
+        if (immediate || !Application.isPlaying)
+            Object.DestroyImmediate(playerRoot);
+        else
+            Object.Destroy(playerRoot);
         playerRoot = null;
     }
 }

@@ -19,8 +19,6 @@ public class LootController : MonoBehaviour
         itemDef = entry.item;
         consumableDef = entry.consumable;
         driftDirection = Random.insideUnitCircle.normalized;
-        if (consumableDef != null && consumableDef.effect == ConsumableEffect.RestoreHP)
-            GetComponent<SpriteRenderer>().color = new Color(1f, 0.3f, 0.3f);
         Destroy(gameObject, lifetime);
     }
 
@@ -29,7 +27,6 @@ public class LootController : MonoBehaviour
         lootType = LootType.XPOrb;
         xpValue = xp;
         driftDirection = Vector2.up * 0.5f + Random.insideUnitCircle * 0.5f;
-        GetComponent<SpriteRenderer>().color = Color.cyan;
         Destroy(gameObject, lifetime);
     }
 

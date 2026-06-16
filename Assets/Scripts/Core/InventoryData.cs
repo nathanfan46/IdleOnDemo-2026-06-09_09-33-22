@@ -42,4 +42,11 @@ public class InventoryData
         equipped.TryGetValue(slot, out string itemId);
         return itemId;
     }
+
+    public void Clear()
+    {
+        consumables.Clear();
+        equipment.Clear();
+        equipped.Clear();
+    }
 }

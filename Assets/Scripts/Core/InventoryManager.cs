@@ -5,6 +5,8 @@ public class InventoryManager : MonoBehaviour
 {
     public static InventoryManager Instance { get; private set; }
 
+    static GameObject inventoryRoot;
+
     readonly InventoryData data = new();
     public event Action OnInventoryChanged;
 
@@ -12,9 +14,47 @@ public class InventoryManager : MonoBehaviour
     [SerializeField] ConsumableDefinition starterMpPotion;
     [SerializeField] ConsumableDefinition starterBoostPotion;
 
-    void Awake() { Instance = this; }
+    void Awake()
+    {
+        if (inventoryRoot != null && inventoryRoot != gameObject)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
-    void Start()
+        inventoryRoot = gameObject;
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        EnsureStarterConsumables();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+        if (inventoryRoot == gameObject)
+            inventoryRoot = null;
+    }
+
+    public static void DestroyIfExists(bool immediate = false)
+    {
+        if (inventoryRoot == null) return;
+        if (immediate || !Application.isPlaying)
+            DestroyImmediate(inventoryRoot);
+        else
+            Destroy(inventoryRoot);
+        inventoryRoot = null;
+        Instance = null;
+    }
+
+    public void ResetToStarters()
+    {
+        data.Clear();
+        EnsureStarterConsumables();
+        OnInventoryChanged?.Invoke();
+    }
+
+    void EnsureStarterConsumables()
     {
         if (starterHpPotion == null) return;
         if (GetConsumableCount(starterHpPotion) > 0) return;

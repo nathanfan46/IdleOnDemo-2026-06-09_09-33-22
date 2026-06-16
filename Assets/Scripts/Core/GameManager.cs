@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -27,8 +28,35 @@ public class GameManager : MonoBehaviour
 
         if (!scene.name.StartsWith("Universe")) return;
 
-        if (AutoController.Instance != null && AutoController.Instance.IsAutoOn)
-            Object.FindFirstObjectByType<HUDController>()?.SetAutoMode(true);
+        EnsureGameCamera();
+        PlayerStats.ReconcileInstance();
+
+        if (HUDController.Instance != null && AutoController.Instance != null)
+            HUDController.Instance.SetAutoMode(AutoController.Instance.IsAutoOn);
+    }
+
+    static void EnsureGameCamera()
+    {
+        var cam = Camera.main;
+        if (cam == null)
+        {
+            foreach (var candidate in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
+            {
+                if (!candidate.enabled || !candidate.gameObject.activeInHierarchy)
+                    continue;
+
+                cam = candidate;
+                if (!cam.CompareTag("MainCamera"))
+                    cam.tag = "MainCamera";
+                break;
+            }
+        }
+
+        if (cam == null) return;
+
+        cam.enabled = true;
+        cam.gameObject.SetActive(true);
+        cam.rect = new Rect(0f, 0f, 1f, 1f);
     }
 
     public static bool TryParseUniverse(string sceneName, out int universe)
@@ -56,6 +84,34 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene("Universe" + index);
     }
 
+    public void LoadUniverseFromMenu(int index, bool loadSave = false)
+    {
+        if (loadSave)
+            loadSaveOnNextScene = true;
+        CleanupPersistentObjects(immediate: true);
+        DestroyMainMenuUi();
+        LoadUniverse(index);
+    }
+
+    static void DestroyMainMenuUi()
+    {
+        var menus = Object.FindObjectsByType<MainMenuController>(FindObjectsInactive.Include);
+        foreach (var menu in menus)
+        {
+            if (menu == null) continue;
+            var root = menu.transform.root.gameObject;
+
+            if (root.scene.name == "DontDestroyOnLoad")
+            {
+                Object.DestroyImmediate(root);
+                continue;
+            }
+
+            foreach (Transform child in menu.transform)
+                child.gameObject.SetActive(false);
+        }
+    }
+
     public void LoadUniverseFromSave(int index)
     {
         loadSaveOnNextScene = true;
@@ -76,21 +132,14 @@ public class GameManager : MonoBehaviour
         ResumeGame();
         CurrentUniverse = 1;
         loadSaveOnNextScene = false;
-        SceneManager.sceneLoaded -= FinishReturnToMainMenu;
-        SceneManager.sceneLoaded += FinishReturnToMainMenu;
+        CleanupPersistentObjects(immediate: true);
         SceneManager.LoadScene("MainMenu");
     }
 
-    public static void CleanupPersistentObjects()
+    public static void CleanupPersistentObjects(bool immediate = false)
     {
-        PersistentPlayer.DestroyIfExists();
-        PersistentHUD.DestroyIfExists();
-    }
-
-    static void FinishReturnToMainMenu(Scene scene, LoadSceneMode mode)
-    {
-        if (scene.name != "MainMenu") return;
-        SceneManager.sceneLoaded -= FinishReturnToMainMenu;
-        CleanupPersistentObjects();
+        PersistentPlayer.DestroyIfExists(immediate);
+        PersistentHUD.DestroyIfExists(immediate);
+        InventoryManager.DestroyIfExists(immediate);
     }
 }
