@@ -24,6 +24,9 @@ public class GameManager : MonoBehaviour
     float autoSaveTimer;
     AFKResult pendingAfkResult;
     bool hasPendingAfkResult;
+    bool afkCollectPending;
+
+    public bool IsAfkCollectPending => afkCollectPending;
 
     void Awake()
     {
@@ -140,7 +143,8 @@ public class GameManager : MonoBehaviour
 
         int savedWave = SaveManager.GetSavedWave();
         stats.ApplyContinueCatchUp(universe, savedWave);
-        HUDController.Instance?.SetAutoMode(true);
+        if (!afkCollectPending)
+            HUDController.Instance?.SetAutoMode(true);
     }
 
     bool ShouldApplyContinueSetup(int universe)
@@ -201,6 +205,11 @@ public class GameManager : MonoBehaviour
         if (!SaveManager.HasExitTime())
             yield break;
 
+        bool showAfkPopup = hasPendingAfkResult
+            || SaveManager.GetAFKSeconds() > AFKMinSecondsToShow;
+        if (showAfkPopup)
+            BeginAfkCollectPending();
+
         for (int i = 0; i < 30 && PlayerStats.Instance == null; i++)
             yield return null;
 
@@ -215,15 +224,21 @@ public class GameManager : MonoBehaviour
         }
 
         float seconds = (float)SaveManager.GetAFKSeconds();
-        if (seconds <= AFKMinSecondsToShow)
+        if (seconds <= AFKMinSecondsToShow && !hasPendingAfkResult)
         {
             SaveManager.ClearExitTime();
+            if (showAfkPopup)
+                CompleteAfkCollect();
             yield break;
         }
 
         var stats = PlayerStats.Instance;
         if (stats == null)
+        {
+            if (showAfkPopup)
+                CompleteAfkCollect();
             yield break;
+        }
 
         AFKResult result = hasPendingAfkResult
             ? pendingAfkResult
@@ -252,6 +267,8 @@ public class GameManager : MonoBehaviour
 
     public void ContinueFromAfk()
     {
+        BeginAfkCollectPending();
+
         float seconds = (float)SaveManager.GetAFKSeconds();
         int universe = SaveManager.GetSavedUniverse();
         int wave = SaveManager.GetSavedWave();
@@ -311,10 +328,25 @@ public class GameManager : MonoBehaviour
     public void PauseGame() { IsGamePaused = true; Time.timeScale = 0f; }
     public void ResumeGame() { IsGamePaused = false; Time.timeScale = 1f; }
 
+    public void BeginAfkCollectPending()
+    {
+        afkCollectPending = true;
+        PauseGame();
+    }
+
+    public void CompleteAfkCollect()
+    {
+        afkCollectPending = false;
+        ResumeGame();
+    }
+
     public void LoadUniverse(int index)
     {
         CurrentUniverse = index;
-        ResumeGame();
+        if (afkCollectPending)
+            PauseGame();
+        else
+            ResumeGame();
         SceneManager.LoadScene("Universe" + index);
     }
 
@@ -410,6 +442,7 @@ public class GameManager : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
+        afkCollectPending = false;
         ResumeGame();
         CurrentUniverse = 1;
         loadSaveOnNextScene = false;

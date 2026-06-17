@@ -19,6 +19,9 @@ public class PortalController : MonoBehaviour
         if (triggered) return;
         if (Time.time - spawnTime < gracePeriod) return;
         if (GameResultUI.Instance != null && GameResultUI.Instance.IsGameEnded) return;
+        if (GameManager.Instance != null
+            && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsAfkCollectPending))
+            return;
 
         Transform player = FindPlayerTransform();
         if (player == null) return;

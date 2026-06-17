@@ -86,12 +86,18 @@ public class AFKPopupUI : MonoBehaviour
     void Dismiss()
     {
         Hide();
-        GameManager.Instance?.ResumeGame();
+
+        bool resumeAuto = GameManager.Instance != null && GameManager.Instance.IsAfkCollectPending;
+        GameManager.Instance?.CompleteAfkCollect();
 
         if (WaveManager.Instance != null && WaveManager.Instance.PortalIsOpen)
         {
             AutoController.Instance?.SetAutoMode(false);
             HUDController.Instance?.SetAutoMode(false);
+        }
+        else if (resumeAuto)
+        {
+            HUDController.Instance?.SetAutoMode(true);
         }
     }
 
